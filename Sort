@@ -1,0 +1,149 @@
+import java.util.Arrays;
+import java.util.Random;
+
+    public class SortTest {
+
+        //сортировка пузырьком
+        static void bubbleSort(int[] a) {
+            for (int i = 0; i < a.length - 1; i++) {
+                boolean swapped = false;
+                for (int j = 0; j < a.length - i - 1; j++) {
+                    // Если текущий элемент больше следующего — меняем местами
+                    if (a[j] > a[j + 1]) {
+                        int t = a[j];
+                        a[j] = a[j + 1];
+                        a[j + 1] = t;
+                        swapped = true;
+                    }
+                }
+                // Если за проход не было обменов — массив отсортирован
+                if (!swapped) break;
+            }
+        }
+
+    //сортировка расческой
+    static void combSort(int[] a) {
+        int gap = a.length;
+        boolean swapped = true;
+        // Пока массив не отсортирован
+        while (gap > 1 || swapped) {
+            // Вычисление следующего уменьшенного зазора
+            gap = (gap * 10) / 13;
+            if (gap < 1) gap = 1;
+            swapped = false;
+            for (int i = 0; i + gap < a.length; i++) {
+                // Если элемент больше следующего — меняем местами
+                if (a[i] > a[i + gap]) {
+                    int t = a[i];
+                    a[i] = a[i + gap];
+                    a[i + gap] = t;
+                    swapped = true;
+                }
+            }
+        }
+    }
+
+
+    //сортировка слиянием
+    static void mergeSort(int[] a) {
+        // Рекурсия делит массив на части и объединяет
+        if (a.length < 2) return;
+        int mid = a.length / 2;
+        int[] left = Arrays.copyOfRange(a, 0, mid); // левый подмассив
+        int[] right = Arrays.copyOfRange(a, mid, a.length); // правый подмассив
+        mergeSort(left); // сортировка левой части
+        mergeSort(right); // сортировка правой части
+        merge(a, left, right); // слияние отсортированных частей
+    }
+
+    // Объединение двух отсортированных массивов
+    static void merge(int[] a, int[] left, int[] right) {
+        int i = 0, j = 0, k = 0;
+        // Сравниваем элементы и вставляем меньший в итоговый массив
+        while (i < left.length && j < right.length) {
+            if (left[i] <= right[j]) a[k++] = left[i++];
+            else a[k++] = right[j++];
+        }
+        // Остатки из левой части
+        while (i < left.length) a[k++] = left[i++];
+        // Остатки из правой части
+        while (j < right.length) a[k++] = right[j++];
+    }
+
+    // Генерация случайного массива
+    static int[] randomArray(int size) {
+        Random r = new Random();
+        int[] a = new int[size];
+        for (int i = 0; i < size; i++) a[i] = r.nextInt(size);
+        return a;
+    }
+
+    // Генерация массива, отсортированного в обратную сторону
+    static int[] reverseArray(int size) {
+        int[] a = randomArray(size);
+        Arrays.sort(a);
+        // Переворачивание массива
+        for (int i = 0; i < size / 2; i++) {
+            int t = a[i];
+            a[i] = a[size - 1 - i];
+            a[size - 1 - i] = t;
+        }
+        return a;
+    }
+
+    // Генерация частично отсортированного массива
+    static int[] partialSortedArray(int size, int percent) {
+        int[] a = randomArray(size);
+        Arrays.sort(a);
+        int shuffleCount = size - size * percent / 100;
+        Random r = new Random();
+        for (int i = 0; i < shuffleCount; i++) {
+            int x = r.nextInt(size);
+            int y = r.nextInt(size);
+            int t = a[x];
+            a[x] = a[y];
+            a[y] = t;
+        }
+        return a;
+    }
+
+    // Время выполнения теста в микросекундах (среднее из 5 запусков)
+    static long avgTime(int[] orig, int method) {
+        long total = 0;
+        for (int i = 0; i < 5; i++) {
+            int[] a = Arrays.copyOf(orig, orig.length);
+            long start = System.nanoTime();
+            if (method == 1) bubbleSort(a); // пузырьковая
+            else if (method == 2) combSort(a); // расчёска
+            else mergeSort(a); // слияние
+            long end = System.nanoTime();
+            total += (end - start);
+        }
+        return total / 5 / 1000;
+    }
+
+    public static void main(String[] args) {
+        int[] sizes = {100, 10000}; // размеры массивов
+        String[] types = {"Случайный", "Обратный", "75% отсорт"}; // типы массивов
+        int[][] arrays;
+        // Проходим по размерам
+        for (int size : sizes) {
+            System.out.println("Размер: " + size);
+            // Создаём массивы для каждого типа
+            arrays = new int[][]{
+                    randomArray(size),
+                    reverseArray(size),
+                    partialSortedArray(size, 75)
+            };
+            // Для каждого типа массива
+            for (int t = 0; t < types.length; t++) {
+                System.out.println(" Тип: " + types[t]);
+                // Тестируем три алгоритма
+                System.out.println("  пузырь: " + avgTime(arrays[t], 1) + " мкс");
+                System.out.println("  расчёска: " + avgTime(arrays[t], 2) + " мкс");
+                System.out.println("  слияние: " + avgTime(arrays[t], 3) + " мкс");
+            }
+            System.out.println();
+        }
+    }
+}
